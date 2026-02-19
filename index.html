@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0b0f14" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Studio Backtiming</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    body { margin: 0; padding: 16px; background: #0b0f14; color: #e8eef6; }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    h1 { margin: 0 0 10px; font-size: 22px; font-weight: 750; }
+    .row { display: grid; gap: 12px; grid-template-columns: 1fr; }
+    @media (min-width: 900px) { .row { grid-template-columns: 1.1fr 1fr; } }
+    .card { background: #121a24; border: 1px solid #1f2a3a; border-radius: 14px; padding: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+    label { display:block; font-size: 12px; opacity: .9; margin: 10px 0 6px; }
+    input, button, select {
+      width: 100%;
+      background: #0b111a;
+      color: #e8eef6;
+      border: 1px solid #263246;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    input:focus, select:focus { outline: 2px solid #3b82f6; border-color: transparent; }
+    button { cursor: pointer; font-weight: 700; }
+    button.primary { background: #1d4ed8; border-color: #1d4ed8; }
+    button.ghost { background: transparent; }
+    button.danger { background: #7f1d1d; border-color: #7f1d1d; }
+    .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid3 { display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .muted { opacity: .82; font-size: 13px; }
+    .big { font-size: 34px; font-weight: 900; letter-spacing: .3px; margin: 6px 0 6px; }
+    .pill { display:inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; border: 1px solid #2a3a52; }
+    .ok { background: rgba(34,197,94,.12); border-color: rgba(34,197,94,.35); }
+    .bad { background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.35); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #1f2a3a; font-size: 13px; }
+    th { opacity: .85; font-weight: 750; }
+    .right { text-align:right; }
+    .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+    .footer { margin-top: 10px; display:flex; gap: 10px; }
+    .kpi { margin-top: 12px; display:grid; gap:10px; grid-template-columns: 1fr; }
+    @media (min-width: 650px) { .kpi { grid-template-columns: 1fr 1fr; } }
+    .kpiBox { background:#0b111a; border:1px solid #263246; border-radius:12px; padding:12px; }
+    .kpiTitle { font-size:12px; opacity:.85; margin-bottom:6px; }
+    .kpiValue { font-size:22px; font-weight:900; }
+    .presetRow { display:flex; gap: 10px; margin-top: 10px; }
+    .presetRow button { width: auto; flex: 1; }
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+  <h1>Studio Backtiming</h1>
+
+  <div class="row">
+    <div class="card">
+      <div class="grid2">
+        <div>
+          <div class="muted">Now</div>
+          <div id="now" class="big mono">--:--:--</div>
+          <div class="muted">Updates every second.</div>
+        </div>
+
+        <div>
+          <label for="hitTime">Hit time (24h)</label>
+          <input id="hitTime" type="time" step="1" />
+          <label for="hitMode">If hit time has already passed today…</label>
+          <select id="hitMode">
+            <option value="tomorrow">Assume it’s tomorrow</option>
+            <option value="todayNegative">Treat as “already missed” (show negative)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="presetRow">
+        <button class="primary" id="presetTravel">Next :30 (Travel)</button>
+        <button class="primary" id="presetNews">Next :59:30 (News ramp)</button>
+      </div>
+
+      <div class="grid3" style="margin-top:12px;">
+        <div>
+          <label for="pad">Safety pad (seconds)</label>
+          <input id="pad" type="number" min="0" step="1" value="0" />
+        </div>
+        <div>
+          <label for="displayMode">Display</label>
+          <select id="displayMode">
+            <option value="timeofday">Talk must END by (clock)</option>
+            <option value="duration">Available talk (mm:ss)</option>
+          </select>
+        </div>
+        <div>
+          <label>&nbsp;</label>
+          <button class="primary" id="addItemBtn">+ Add fixed audio</button>
+        </div>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <div class="muted" id="mainLabel">Talk must END by (time-of-day)</div>
+        <div id="mainValue" class="big mono">--:--:--</div>
+        <div id="status" class="pill mono">—</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpiBox">
+          <div class="kpiTitle">Talk must END by (clock)</div>
+          <div class="kpiValue mono" id="talkEndClock">--:--:--</div>
+        </div>
+        <div class="kpiBox">
+          <div class="kpiTitle">Time until HIT (mm:ss)</div>
+          <div class="kpiValue mono" id="untilHit">--:--</div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <button id="clearBtn" class="ghost">Clear list</button>
+        <button id="saveBtn">Save</button>
+        <button id="loadBtn">Load</button>
+      </div>
+
+      <div class="muted" style="margin-top:8px;">
+        Presets: “Next :30” sets the next half-past (e.g., 14:30:00). “Next :59:30” sets the next xx:59:30 (e.g., 14:59:30).
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="muted">Fixed audio list (subtracted from your available time)</div>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width:34%;">Label</th>
+            <th style="width:18%;">Duration</th>
+            <th style="width:26%;">Backtimed start</th>
+            <th class="right" style="width:22%;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody"></tbody>
+      </table>
+
+      <div class="muted" style="margin-top:10px;">
+        Backtimed start assumes items play in the order shown and finish exactly at the hit.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Register service worker for offline + installability
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+
+  // ---------- helpers ----------
+  const pad2 = (n) => String(n).padStart(2, "0");
+
+  function formatClock(d) {
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  }
+
+  function formatMMSS(totalSeconds) {
+    const sign = totalSeconds < 0 ? "-" : "";
+    const s = Math.abs(Math.round(totalSeconds));
+    const mm = Math.floor(s / 60);
+    const ss = s % 60;
+    return `${sign}${mm}:${pad2(ss)}`;
+  }
+
+  function parseMMSS(str) {
+    const t = String(str).trim();
+    if (!t) return 0;
+
+    if (t.includes(":")) {
+      const parts = t.split(":").map(p => p.trim());
+      if (parts.length === 2) {
+        const m = Number(parts[0]);
+        const s = Number(parts[1]);
+        if (!Number.isFinite(m) || !Number.isFinite(s)) return 0;
+        return Math.max(0, m * 60 + s);
+      }
+      if (parts.length === 3) {
+        const h = Number(parts[0]);
+        const m = Number(parts[1]);
+        const s = Number(parts[2]);
+        if (![h,m,s].every(Number.isFinite)) return 0;
+        return Math.max(0, h * 3600 + m * 60 + s);
+      }
+    }
+
+    const s = Number(t);
+    return Number.isFinite(s) ? Math.max(0, s) : 0;
+  }
+
+  function hitDateFromTimeStr(timeStr, mode) {
+    const now = new Date();
+    const [hh, mm, ss] = timeStr.split(":").map(x => Number(x));
+    const hit = new Date(now);
+    hit.setHours(hh || 0, mm || 0, ss || 0, 0);
+
+    if (hit < now && mode === "tomorrow") hit.setDate(hit.getDate() + 1);
+    return hit;
+  }
+
+  function setHitToNextHalfPast() {
+    const now = new Date();
+    const hit = new Date(now);
+    hit.setSeconds(0, 0);
+    if (now.getMinutes() < 30) {
+      hit.setMinutes(30);
+    } else {
+      hit.setHours(hit.getHours() + 1);
+      hit.setMinutes(30);
+    }
+    hitTimeEl.value = `${pad2(hit.getHours())}:${pad2(hit.getMinutes())}:${pad2(hit.getSeconds())}`;
+    hitModeEl.value = "tomorrow"; // safe default
+    recalc();
+  }
+
+  function setHitToNextNewsRamp() {
+    // Next xx:59:30 (e.g., 14:59:30, 15:59:30)
+    const now = new Date();
+    const hit = new Date(now);
+    hit.setMilliseconds(0);
+    if (now.getMinutes() < 59 || (now.getMinutes() === 59 && now.getSeconds() < 30)) {
+      hit.setMinutes(59);
+      hit.setSeconds(30);
+    } else {
+      hit.setHours(hit.getHours() + 1);
+      hit.setMinutes(59);
+      hit.setSeconds(30);
+    }
+    hitTimeEl.value = `${pad2(hit.getHours())}:${pad2(hit.getMinutes())}:${pad2(hit.getSeconds())}`;
+    hitModeEl.value = "tomorrow"; // safe default
+    recalc();
+  }
+
+  // ---------- state ----------
+  let items = [];
+
+  // ---------- DOM ----------
+  const nowEl = document.getElementById("now");
+  const hitTimeEl = document.getElementById("hitTime");
+  const hitModeEl = document.getElementById("hitMode");
+  const padEl = document.getElementById("pad");
+  const displayModeEl = document.getElementById("displayMode");
+
+  const mainLabelEl = document.getElementById("mainLabel");
+  const mainValueEl = document.getElementById("mainValue");
+  const statusEl = document.getElementById("status");
+  const talkEndClockEl = document.getElementById("talkEndClock");
+  const untilHitEl = document.getElementById("untilHit");
+
+  const itemsBody = document.getElementById("itemsBody");
+  const addItemBtn = document.getElementById("addItemBtn");
+  const clearBtn = document.getElementById("clearBtn");
+  const saveBtn = document.getElementById("saveBtn");
+  const loadBtn = document.getElementById("loadBtn");
+
+  const presetTravelBtn = document.getElementById("presetTravel");
+  const presetNewsBtn = document.getElementById("presetNews");
+
+  // Default hit time to next :59:30 (useful default for live radio)
+  (function initDefaults() {
+    setHitToNextNewsRamp();
+  })();
+
+  // ---------- rendering ----------
+  function renderItems(hitDate) {
+    itemsBody.innerHTML = "";
+
+    let cursor = new Date(hitDate);
+    const starts = [];
+
+    for (let i = items.length - 1; i >= 0; i--) {
+      cursor = new Date(cursor.getTime() - items[i].seconds * 1000);
+      starts[i] = new Date(cursor);
+    }
+
+    if (items.length === 0) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 4;
+      td.className = "muted";
+      td.textContent = "No fixed audio yet. Add songs/trails/prerecs and the app will subtract them from your available talk.";
+      tr.appendChild(td);
+      itemsBody.appendChild(tr);
+      return;
+    }
+
+    items.forEach((it, idx) => {
+      const tr = document.createElement("tr");
+
+      const tdLabel = document.createElement("td");
+      tdLabel.textContent = it.label || `Item ${idx + 1}`;
+      tr.appendChild(tdLabel);
+
+      const tdDur = document.createElement("td");
+      tdDur.className = "mono";
+      tdDur.textContent = formatMMSS(it.seconds);
+      tr.appendChild(tdDur);
+
+      const tdStart = document.createElement("td");
+      tdStart.className = "mono";
+      tdStart.textContent = starts[idx] ? formatClock(starts[idx]) : "--:--:--";
+      tr.appendChild(tdStart);
+
+      const tdAct = document.createElement("td");
+      tdAct.className = "right";
+
+      const wrap = document.createElement("div");
+      wrap.style.display = "flex";
+      wrap.style.gap = "8px";
+      wrap.style.justifyContent = "flex-end";
+
+      const editBtn = document.createElement("button");
+      editBtn.textContent = "Edit";
+      editBtn.onclick = () => editItem(it.id);
+
+      const delBtn = document.createElement("button");
+      delBtn.textContent = "Delete";
+      delBtn.className = "danger";
+      delBtn.onclick = () => deleteItem(it.id);
+
+      wrap.appendChild(editBtn);
+      wrap.appendChild(delBtn);
+      tdAct.appendChild(wrap);
+      tr.appendChild(tdAct);
+
+      itemsBody.appendChild(tr);
+    });
+  }
+
+  function recalc() {
+    const now = new Date();
+    nowEl.textContent = formatClock(now);
+
+    const timeStr = hitTimeEl.value;
+    if (!timeStr) {
+      mainValueEl.textContent = "--:--:--";
+      statusEl.textContent = "Set a hit time";
+      statusEl.className = "pill mono";
+      talkEndClockEl.textContent = "--:--:--";
+      untilHitEl.textContent = "--:--";
+      renderItems(new Date(now));
+      return;
+    }
+
+    const hit = hitDateFromTimeStr(timeStr, hitModeEl.value);
+
+    const secondsUntilHit = (hit.getTime() - now.getTime()) / 1000;
+    untilHitEl.textContent = formatMMSS(secondsUntilHit);
+
+    const fixed = items.reduce((sum, it) => sum + it.seconds, 0);
+    const pad = Number(padEl.value || 0);
+
+    // Clock time talk must end: hit - fixed - pad
+    const talkEnd = new Date(hit.getTime() - (fixed + pad) * 1000);
+    talkEndClockEl.textContent = formatClock(talkEnd);
+
+    // Available talk is talkEnd - now
+    const availableTalkSeconds = (talkEnd.getTime() - now.getTime()) / 1000;
+
+    const mode = displayModeEl.value;
+    if (mode === "duration") {
+      mainLabelEl.textContent = "Available talk time (from now → talk end)";
+      mainValueEl.textContent = formatMMSS(availableTalkSeconds);
+    } else {
+      mainLabelEl.textContent = "Talk must END by (time-of-day)";
+      mainValueEl.textContent = formatClock(talkEnd);
+    }
+
+    const hitStr = formatClock(hit);
+    if (availableTalkSeconds >= 0) {
+      statusEl.textContent = `On track — hit at ${hitStr}`;
+      statusEl.className = "pill mono ok";
+    } else {
+      statusEl.textContent = `Over by ${formatMMSS(availableTalkSeconds)} — hit at ${hitStr}`;
+      statusEl.className = "pill mono bad";
+    }
+
+    renderItems(hit);
+  }
+
+  // ---------- item actions ----------
+  function addItem() {
+    const label = prompt("Label (e.g., 'Song', 'Trail', 'Prerec'):", "Song") || "";
+    const dur = prompt("Duration (m:ss), e.g. 3:45:", "3:00") || "0:00";
+    const seconds = parseMMSS(dur);
+
+    items.push({ id: crypto.randomUUID(), label: label.trim(), seconds });
+    recalc();
+  }
+
+  function editItem(id) {
+    const it = items.find(x => x.id === id);
+    if (!it) return;
+
+    const newLabel = prompt("Edit label:", it.label) ?? it.label;
+    const newDur = prompt("Edit duration (m:ss):", formatMMSS(it.seconds).replace(/^-\s*/, "")) ?? formatMMSS(it.seconds);
+    const newSec = parseMMSS(newDur);
+
+    it.label = String(newLabel).trim();
+    it.seconds = newSec;
+    recalc();
+  }
+
+  function deleteItem(id) {
+    items = items.filter(x => x.id !== id);
+    recalc();
+  }
+
+  function clearAll() {
+    items = [];
+    recalc();
+  }
+
+  // ---------- save/load ----------
+  const STORAGE_KEY = "studio_backtiming_pwa_v3";
+
+  function save() {
+    const data = {
+      hitTime: hitTimeEl.value,
+      hitMode: hitModeEl.value,
+      pad: padEl.value,
+      displayMode: displayModeEl.value,
+      items
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    alert("Saved.");
+  }
+
+  function load() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) { alert("Nothing saved on this device yet."); return; }
+    try {
+      const data = JSON.parse(raw);
+      hitTimeEl.value = data.hitTime || hitTimeEl.value;
+      hitModeEl.value = data.hitMode || hitModeEl.value;
+      padEl.value = data.pad ?? padEl.value;
+      displayModeEl.value = data.displayMode || displayModeEl.value;
+      items = Array.isArray(data.items) ? data.items : [];
+      recalc();
+      alert("Loaded.");
+    } catch {
+      alert("Saved data looks corrupted.");
+    }
+  }
+
+  // ---------- wiring ----------
+  addItemBtn.addEventListener("click", addItem);
+  clearBtn.addEventListener("click", clearAll);
+  saveBtn.addEventListener("click", save);
+  loadBtn.addEventListener("click", load);
+
+  presetTravelBtn.addEventListener("click", setHitToNextHalfPast);
+  presetNewsBtn.addEventListener("click", setHitToNextNewsRamp);
+
+  hitTimeEl.addEventListener("input", recalc);
+  hitModeEl.addEventListener("change", recalc);
+  padEl.addEventListener("input", recalc);
+  displayModeEl.addEventListener("change", recalc);
+
+  recalc();
+  setInterval(recalc, 1000);
+</script>
+</body>
+</html>
